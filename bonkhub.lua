@@ -1,6 +1,6 @@
--- Củ Chuối Hub v10
+-- Củ Chuối Hub v11
 -- Owner: m53_
--- Blox Fruits | Load: loadstring(game:HttpGet("https://raw.githubusercontent.com/Beemot.../bonkhub.lua", true))()
+-- Blox Fruits
 
 local BG_ASSET_ID = ""
 do
@@ -26,12 +26,12 @@ local Redeem = Remotes:FindFirstChild("Redeem")
 
 local State = {
     AutoFarmLevel=false, AutoFarmChest=false, AutoBoss=false, AutoMaterial=false,
-    AutoBone=false, AutoElite=false,
+    AutoBone=false, AutoElite=false, AutoKatakuri=false, AutoTyrant=false,
     AutoQuest=false, QuestLevel=1,
     AutoCakePrince=false, AutoDoughKing=false, AutoSummonCP=false,
     AutoFactoryRaid=false, AutoPirateRaid=false,
     FastAttack=false, AutoHaki=false, AutoTrain=false, AttackDelay=0.12,
-    AutoRaceV3=false, AutoRaceV4=false,
+    AutoRaceV3=false, AutoRaceV4=false, AutoRaceV2V3=false,
     AutoKitsune=false, AutoMirage=false, AutoPrehistoric=false, AutoFrozen=false,
     AutoSeaBeast=false, AutoTerrorShark=false, AutoLeviathan=false,
     AutoFruitSniper=false, AutoStoreFruit=false,
@@ -40,6 +40,9 @@ local State = {
     ESP=false, AutoSpawn=false, AutoAFK=true, AntiAdminHop=false,
     AutoBuyHaki=false, AutoBuyEnergy=false, AutoBuyFragments=false,
     AutoSwordBuy=false, AutoBoat=false, Noclip=false,
+    AutoCDK=false, AutoTushita=false, AutoYama=false, AutoSaber=false,
+    AutoPole=false, AutoSoulGuitar=false, AutoTTK=false, AutoYoruMini=false,
+    AutoObsV2=false, AutoRainbowHaki=false, AutoSwordBuy=true,
     SelectedBoss="Bandit", SelectedMaterial="Bandit",
     SelectedStat="Melee", StatAmount=1,
     Sea1Pick="Starter Island", Sea2Pick="Kingdom of Rose", Sea3Pick="Port Town",
@@ -50,12 +53,11 @@ local LogLines, LogLabel = {}, nil
 local function log(msg)
     local line = string.format("[%s] %s", os.date("%H:%M:%S"), tostring(msg))
     table.insert(LogLines, line)
-    if #LogLines > 10 then table.remove(LogLines, 1) end
+    if #LogLines > 12 then table.remove(LogLines, 1) end
     if LogLabel then pcall(function() LogLabel.Text = table.concat(LogLines, "\n") end) end
     warn("[CCH] " .. tostring(msg))
 end
 
--- ===== HELPERS =====
 local function getChar()
     local c = LP.Character
     if c and c:FindFirstChild("HumanoidRootPart") and c:FindFirstChildOfClass("Humanoid") then return c end
@@ -77,9 +79,7 @@ local function teleport(cf)
     if not c then log("teleport: no character"); return false end
     local hrp = c:FindFirstChild("HumanoidRootPart")
     if not hrp then log("teleport: no HRP"); return false end
-    pcall(function()
-        hrp.CFrame = cf + Vector3.new(0, 5, 0)
-    end)
+    pcall(function() hrp.CFrame = cf + Vector3.new(0, 5, 0) end)
     return true
 end
 
@@ -202,6 +202,8 @@ task.spawn(function()
         if State.AutoElite then
             attack(findByName("Diablo") or findByName("Deandre") or findByName("Urban"))
         end
+        if State.AutoKatakuri then attack(findByName("Katakuri")) end
+        if State.AutoTyrant then attack(findByName("Tyrant of the Skies")) end
     end
 end)
 
@@ -231,8 +233,7 @@ task.spawn(function()
     while task.wait(1) do
         if State.AutoQuest and tick() - lastQuestInvoke > 2 then
             lastQuestInvoke = tick()
-            local lvl = tonumber(State.QuestLevel) or 1
-            invoke("StartQuest", "Level", lvl)
+            invoke("StartQuest", "Level", tonumber(State.QuestLevel) or 1)
         end
     end
 end)
@@ -251,9 +252,7 @@ end)
 
 task.spawn(function()
     while task.wait(2) do
-        if State.AutoHaki then
-            invoke("Buso"); invoke("Ken")
-        end
+        if State.AutoHaki then invoke("Buso"); invoke("Ken") end
     end
 end)
 
@@ -270,9 +269,10 @@ task.spawn(function()
             invoke("RaceV4Progress", "Check")
             invoke("RaceV4Progress", "StartTrial")
             local temple = Workspace:FindFirstChild("RaceTemple") or Workspace:FindFirstChild("Temple")
-            if temple and temple:FindFirstChild("HumanoidRootPart") then
-                teleport(temple.HumanoidRootPart.CFrame)
-            end
+            if temple and temple:FindFirstChild("HumanoidRootPart") then teleport(temple.HumanoidRootPart.CFrame) end
+        end
+        if State.AutoRaceV2V3 then
+            invoke("UpgradeRace", "Check")
         end
     end
 end)
@@ -282,23 +282,15 @@ task.spawn(function()
         if State.AutoSummonCP then invoke("CakePrinceSpawner") end
         if State.AutoFactoryRaid then
             local c = getChar()
-            if c then
-                for _, t in ipairs(c:GetChildren()) do
-                    if t:IsA("Tool") and string.find(string.lower(t.Name), "microchip") then
-                        pcall(function() t:Activate() end)
-                    end
-                end
-            end
+            if c then for _, t in ipairs(c:GetChildren()) do
+                if t:IsA("Tool") and string.find(string.lower(t.Name), "microchip") then pcall(function() t:Activate() end) end
+            end end
         end
         if State.AutoPirateRaid then
             local c = getChar()
-            if c then
-                for _, t in ipairs(c:GetChildren()) do
-                    if t:IsA("Tool") and string.find(string.lower(t.Name), "castle") then
-                        pcall(function() t:Activate() end)
-                    end
-                end
-            end
+            if c then for _, t in ipairs(c:GetChildren()) do
+                if t:IsA("Tool") and string.find(string.lower(t.Name), "castle") then pcall(function() t:Activate() end) end
+            end end
         end
     end
 end)
@@ -310,18 +302,9 @@ task.spawn(function()
             local k = map and map:FindFirstChild("KitsuneIsland")
             if k and k:FindFirstChild("HumanoidRootPart") then teleport(k.HumanoidRootPart.CFrame) end
         end
-        if State.AutoMirage then
-            local m = islandPart("Mirage Island")
-            if m then teleport(m.CFrame) end
-        end
-        if State.AutoPrehistoric then
-            local p = islandPart("Prehistoric Island")
-            if p then teleport(p.CFrame) end
-        end
-        if State.AutoFrozen then
-            local f = islandPart("Frozen Dimension")
-            if f then teleport(f.CFrame) end
-        end
+        if State.AutoMirage then local m = islandPart("Mirage Island"); if m then teleport(m.CFrame) end end
+        if State.AutoPrehistoric then local p = islandPart("Prehistoric Island"); if p then teleport(p.CFrame) end end
+        if State.AutoFrozen then local f = islandPart("Frozen Dimension"); if f then teleport(f.CFrame) end end
     end
 end)
 
@@ -353,9 +336,7 @@ task.spawn(function()
             local inv = invoke("GetInventory")
             if type(inv) == "table" and inv.Fruits then
                 for _, f in ipairs(inv.Fruits) do
-                    if f.Name == State.SelectedStoreFruit then
-                        invoke("StoreFruit", f.Name)
-                    end
+                    if f.Name == State.SelectedStoreFruit then invoke("StoreFruit", f.Name) end
                 end
             end
         end
@@ -385,10 +366,7 @@ task.spawn(function()
     while task.wait(5) do
         if State.AutoBoat then
             local c = getChar()
-            if c then
-                local t = c:FindFirstChild("BoatSpawner")
-                if t then pcall(function() t:Activate() end) end
-            end
+            if c then local t = c:FindFirstChild("BoatSpawner"); if t then pcall(function() t:Activate() end) end end
         end
     end
 end)
@@ -397,17 +375,11 @@ task.spawn(function()
     while task.wait(1) do
         if State.AutoFish then
             local c = getChar()
-            if c then
-                for _, t in ipairs(c:GetChildren()) do
-                    if t:IsA("Tool") and string.find(string.lower(t.Name), "rod") then
-                        pcall(function() t:Activate() end)
-                    end
-                end
-            end
+            if c then for _, t in ipairs(c:GetChildren()) do
+                if t:IsA("Tool") and string.find(string.lower(t.Name), "rod") then pcall(function() t:Activate() end) end
+            end end
         end
-        if State.AutoSellFish and RFJobs then
-            pcall(function() RFJobs:InvokeServer("FishingNPC", "SellFish") end)
-        end
+        if State.AutoSellFish and RFJobs then pcall(function() RFJobs:InvokeServer("FishingNPC", "SellFish") end) end
     end
 end)
 
@@ -415,15 +387,70 @@ task.spawn(function()
     while task.wait(0.1) do
         if State.Noclip then
             local c = getChar()
-            if c then
-                for _, p in ipairs(c:GetDescendants()) do
-                    if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
-                end
-            end
+            if c then for _, p in ipairs(c:GetDescendants()) do
+                if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
+            end end
         end
     end
 end)
 
+-- ===== AUTO SWORDS =====
+local function buySword(npcName, remote, arg)
+    task.spawn(function()
+        local npc = findNPC(npcName)
+        if npc then teleport(npc.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4)); task.wait(1.2) end
+        invoke(remote, arg)
+        log("Sword: " .. tostring(remote))
+    end)
+end
+
+task.spawn(function()
+    while task.wait(10) do
+        if State.AutoSaber then buySword("Legendary Sword Dealer", "LegendarySwordDealer", "1") end
+        if State.AutoPole then buySword("Pole God", "BuyPole", "1") end
+        if State.AutoTushita then buySword("Tushita", "BuyTushita", "1") end
+        if State.AutoYama then buySword("Yama", "BuyYama", "1") end
+        if State.AutoCDK then buySword("Cursed Dual Katana", "BuyCDK", "1") end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(8) do
+        if State.AutoSoulGuitar then
+            local npc = findNPC("Soul Guitar")
+            if npc then teleport(npc.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4)) end
+            invoke("BuySoulGuitar")
+        end
+        if State.AutoTTK then
+            local npc = findNPC("True Triple Katana")
+            if npc then teleport(npc.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4)) end
+            invoke("BuyTTK")
+        end
+        if State.AutoYoruMini then
+            local npc = findNPC("Yoru")
+            if npc then teleport(npc.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4)) end
+            invoke("BuyYoru")
+        end
+    end
+end)
+
+-- ===== AUTO OBSERVATION / RAINBOW HAKI =====
+task.spawn(function()
+    while task.wait(6) do
+        if State.AutoObsV2 then
+            local npc = findNPC("Observation V2")
+            if npc then teleport(npc.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4)); task.wait(1) end
+            invoke("KenTalk", "Buy")
+        end
+        if State.AutoRainbowHaki then
+            local npc = findNPC("Rainbow Haki")
+            if npc then teleport(npc.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4)); task.wait(1) end
+            invoke("BuyRainbowHaki")
+        end
+    end
+end)
+
+-- ===== SERVER HOP =====
 local function hopServer()
     pcall(function()
         local raw = game:HttpGet("https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Asc&limit=100")
@@ -476,9 +503,7 @@ local function addESP(model)
             local hum = model:FindFirstChildOfClass("Humanoid")
             if hum and hum.Health > 0 then
                 text.Text = string.format("%s\n%d HP", model.Name, math.floor(hum.Health))
-            else
-                text.Text = ""
-            end
+            else text.Text = "" end
             task.wait(0.25)
         end
     end)
@@ -498,9 +523,7 @@ task.spawn(function()
             for model, bb in pairs(espMap) do
                 if not model.Parent then pcall(function() bb:Destroy() end); espMap[model] = nil end
             end
-        elseif next(espMap) then
-            clearESP()
-        end
+        elseif next(espMap) then clearESP() end
     end
 end)
 
@@ -608,9 +631,7 @@ TopBar.InputBegan:Connect(function(input)
     end
 end)
 TopBar.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
 end)
 UserInputService.InputChanged:Connect(function(input)
     if dragging and input == dragInput then
@@ -778,6 +799,8 @@ addToggle(s2, "Auto Farm Material", "AutoMaterial")
 addCycle(s2, "Select Material", {"Bandit","Pirate","Soldier","Desert Bandit","Snow Bandit","Sky Bandit"}, "SelectedMaterial")
 addToggle(s2, "Auto Farm Bone", "AutoBone")
 addToggle(s2, "Auto Elite Hunter", "AutoElite")
+addToggle(s2, "Auto Katakuri", "AutoKatakuri")
+addToggle(s2, "Auto Tyrant", "AutoTyrant")
 
 local pQuest = makePage("Quests")
 local sq = addSection(pQuest, "Quest Automation")
@@ -790,10 +813,7 @@ end)
 local sq2 = addSection(pQuest, "Redeem Codes")
 addButton(sq2, "Redeem All Codes", function()
     local codes = {"EASTEREXP","BANEXPLOIT","NOMOREHACKS","WildDares","BossBuild","GetPranked","EARN_FRUITS","Sub2UncleKizaru","FIGHT4FRUIT","kittgaming","TRIPLEABUSE","Sub2CaptainMaui","Sub2Fer999","Enyu_is_Pro","Magicbus","JCWK","Starcodeheo","Bluxxy","SUB2GAMERROBOT_EXP1","Sub2NoobMaster123","Sub2Daigrock","Axiore","TantaiGaming","StrawHatMaine","Sub2OfficialNoobie","TheGreatAce","SEATROLLIN","24NOADMIN","ADMIN_TROLL","NEWTROLL","SECRET_ADMIN","staffbattle","NOEXPLOIT","NOOB2ADMIN","CODESLIDE","fruitconcepts"}
-    for _, c in ipairs(codes) do
-        pcall(function() Redeem:InvokeServer(c) end)
-        task.wait(0.3)
-    end
+    for _, c in ipairs(codes) do pcall(function() Redeem:InvokeServer(c) end); task.wait(0.3) end
     log("Đã redeem " .. #codes .. " codes")
 end)
 
@@ -825,17 +845,15 @@ local pRaids = makePage("Raids")
 local sr = addSection(pRaids, "Raids")
 addToggle(sr, "Auto Factory Raid", "AutoFactoryRaid")
 addToggle(sr, "Auto Pirate Raid", "AutoPirateRaid")
-addButton(sr, "Force Start Raid", function()
-    invoke("RaidsNpc", "Start"); log("RaidsNpc Start gửi đi")
-end)
+addButton(sr, "Force Start Raid", function() invoke("RaidsNpc", "Start"); log("RaidsNpc Start") end)
 
 local pRace = makePage("Race V4")
 local sra = addSection(pRace, "Race")
 addToggle(sra, "Auto Race V3 (Ability)", "AutoRaceV3")
 addToggle(sra, "Auto Race V4 (Trial)", "AutoRaceV4")
-addButton(sra, "Force Race V4 Trial", function()
-    invoke("RaceV4Progress", "StartTrial"); log("RaceV4Progress StartTrial gửi đi")
-end)
+addToggle(sra, "Auto Upgrade Race V2-V3", "AutoRaceV2V3")
+addButton(sra, "Force Race V4 Trial", function() invoke("RaceV4Progress", "StartTrial"); log("RaceV4 StartTrial") end)
+addButton(sra, "Check Race Upgrade", function() invoke("UpgradeRace", "Check"); log("UpgradeRace Check") end)
 
 local pFruit = makePage("Fruit")
 local FRUITS = {"Rocket","Spin","Chop","Spring","Bomb","Smoke","Flame","Ice","Sand","Dark","Diamond","Light","Rubber","Barrier","Magma","Door","Quake","Buddha","Love","Spider","Sound","Phoenix","Portal","Rumble","Pain","Blizzard","Gravity","Mammoth","T-Rex","Kitsune","Leopard","Dragon","Venom","Control","Shadow","Dough"}
@@ -851,7 +869,6 @@ local sfi = addSection(pFish, "Fishing")
 addToggle(sfi, "Auto Fish", "AutoFish")
 addToggle(sfi, "Auto Sell Fish", "AutoSellFish")
 
--- TELEPORT
 local pTp = makePage("Teleport")
 local Sea1 = {
     ["Starter Island"]=CFrame.new(1059,19,-1421),["Marine Fortress"]=CFrame.new(-5039,21,-5156),
@@ -890,25 +907,20 @@ local st3 = addSection(pTp, "Sea 3")
 addCycle(st3, "Island", getKeys(Sea3), "Sea3Pick")
 addButton(st3, "Teleport Sea 3", function() log("TP Sea3 -> "..State.Sea3Pick); teleport(Sea3[State.Sea3Pick]) end)
 
--- SHOPS
 local pShop = makePage("Shops")
 local ssh1 = addSection(pShop, "Abilities")
-addButton(ssh1, "Buy Geppo (Skyjump)", function() invoke("BuyHaki", "Geppo"); log("Buy Geppo") end)
-addButton(ssh1, "Buy Buso Haki", function() invoke("BuyHaki", "Buso"); log("Buy Buso") end)
-addButton(ssh1, "Buy Soru", function() invoke("BuyHaki", "Soru"); log("Buy Soru") end)
-addButton(ssh1, "Buy Observation (Ken)", function() invoke("KenTalk", "Buy"); log("Buy Ken") end)
-addButton(ssh1, "Reroll Race", function() invoke("BlackbeardReward", "Reroll", "2"); log("Reroll Race") end)
-addButton(ssh1, "Reset Stats", function()
-    invoke("BlackbeardReward", "Refund", "1"); invoke("BlackbeardReward", "Refund", "2"); log("Reset Stats")
-end)
-addButton(ssh1, "Buy Race Cyborg", function() invoke("CyborgTrainer", "Buy"); log("Buy Cyborg") end)
-addButton(ssh1, "Buy Race Ghoul", function()
-    invoke("Ectoplasm", "BuyCheck", 4); invoke("Ectoplasm", "Change", 4); log("Buy Ghoul")
-end)
+addButton(ssh1, "Buy Geppo (Skyjump)", function() invoke("BuyHaki", "Geppo") end)
+addButton(ssh1, "Buy Buso Haki", function() invoke("BuyHaki", "Buso") end)
+addButton(ssh1, "Buy Soru", function() invoke("BuyHaki", "Soru") end)
+addButton(ssh1, "Buy Observation (Ken)", function() invoke("KenTalk", "Buy") end)
+addButton(ssh1, "Reroll Race", function() invoke("BlackbeardReward", "Reroll", "2") end)
+addButton(ssh1, "Reset Stats", function() invoke("BlackbeardReward", "Refund", "1"); invoke("BlackbeardReward", "Refund", "2") end)
+addButton(ssh1, "Buy Race Cyborg", function() invoke("CyborgTrainer", "Buy") end)
+addButton(ssh1, "Buy Race Ghoul", function() invoke("Ectoplasm", "BuyCheck", 4); invoke("Ectoplasm", "Change", 4) end)
 addButton(ssh1, "Buy Dual Flintlock", function() invoke("BuyItem", "Dual Flintlock") end)
 addButton(ssh1, "Buy Cannon", function() invoke("BuyItem", "Cannon") end)
 
-local ssh2 = addSection(pShop, "Fighting Styles (Teleport + Buy)")
+local ssh2 = addSection(pShop, "Fighting Styles")
 addButton(ssh2, "Black Leg", function() buyFromNPC("Dark Step Teacher", "BuyBlackLeg") end)
 addButton(ssh2, "Fishman Karate", function() buyFromNPC("Water Kung-fu Teacher", "BuyFishmanKarate") end)
 addButton(ssh2, "Electro", function() buyFromNPC("Mad Scientist", "BuyElectro") end)
@@ -919,6 +931,19 @@ addButton(ssh2, "Electric Claw", function() buyFromNPC("Previous Hero", "BuyElec
 addButton(ssh2, "Dragon Talon", function() buyFromNPC("Uzoth", "BuyDragonTalon") end)
 addButton(ssh2, "Godhuman", function() buyFromNPC("Ancient Monk", "BuyGodhuman") end)
 addButton(ssh2, "Sanguine Art", function() buyFromNPC("Shafi", "BuySanguineArt") end)
+
+local pSword = makePage("Swords")
+local ssw = addSection(pSword, "Auto Swords")
+addToggle(ssw, "Auto Saber", "AutoSaber")
+addToggle(ssw, "Auto Pole", "AutoPole")
+addToggle(ssw, "Auto Tushita", "AutoTushita")
+addToggle(ssw, "Auto Yama", "AutoYama")
+addToggle(ssw, "Auto CDK", "AutoCDK")
+addToggle(ssw, "Auto Soul Guitar", "AutoSoulGuitar")
+addToggle(ssw, "Auto TTK", "AutoTTK")
+addToggle(ssw, "Auto Yoru Mini", "AutoYoruMini")
+addToggle(ssw, "Auto Observation V2", "AutoObsV2")
+addToggle(ssw, "Auto Rainbow Haki", "AutoRainbowHaki")
 
 local pStats = makePage("Stats")
 local sst = addSection(pStats, "Stat Allocation")
@@ -935,6 +960,7 @@ addToggle(sm1, "Auto Server Hop", "AutoHop")
 addCycle(sm1, "Hop Delay (min)", {5,10,15,30,45,60,90,120}, "HopDelay")
 addToggle(sm1, "Anti-Admin Hop", "AntiAdminHop")
 addButton(sm1, "Hop Now", function() hopServer(); log("Hop") end)
+addButton(sm1, "Copy JobId", function() pcall(function() toclipboard(tostring(game.JobId)) end); log("Đã copy JobId") end)
 local sm2 = addSection(pMisc, "Visual & Buy")
 addToggle(sm2, "Enemy ESP", "ESP")
 addToggle(sm2, "Noclip", "Noclip")
@@ -954,12 +980,11 @@ addButton(diag, "Test CommF", function()
     local r = invoke("StartQuest", "Level", 1); log("Test StartQuest -> " .. tostring(r))
 end)
 addButton(diag, "Test GetFruits", function()
-    local r = invoke("GetFruits")
-    log("GetFruits: " .. (type(r) == "table" and (#r .. " fruit") or tostring(r)))
+    local r = invoke("GetFruits"); log("GetFruits: " .. (type(r) == "table" and (#r .. " fruit") or tostring(r)))
 end)
 
 LogLabel = Instance.new("TextLabel")
-LogLabel.Size = UDim2.new(1,0,0,150); LogLabel.BackgroundColor3 = Color3.fromRGB(25,20,8)
+LogLabel.Size = UDim2.new(1,0,0,160); LogLabel.BackgroundColor3 = Color3.fromRGB(25,20,8)
 LogLabel.BackgroundTransparency = 0.3; LogLabel.Text = "(chưa có log)"
 LogLabel.TextColor3 = Color3.fromRGB(200,255,180); LogLabel.Font = Enum.Font.Code
 LogLabel.TextSize = 11; LogLabel.TextWrapped = true
@@ -970,11 +995,10 @@ Instance.new("UICorner", LogLabel).CornerRadius = UDim.new(0,6)
 local about = addSection(pSet, "About")
 local lblInfo = Instance.new("TextLabel")
 lblInfo.Size = UDim2.new(1,0,0,40); lblInfo.BackgroundTransparency = 1
-lblInfo.Text = "🍌 Củ Chuối Hub v10 | Owner: m53_\nBG_ASSET_ID: " .. (BG_ASSET_ID == "" and "(chưa có - nền vẽ)" or BG_ASSET_ID)
+lblInfo.Text = "🍌 Củ Chuối Hub v11 | Owner: m53_\nBG_ASSET_ID: " .. (BG_ASSET_ID == "" and "(chưa có - nền vẽ)" or BG_ASSET_ID)
 lblInfo.TextColor3 = Color3.fromRGB(255,240,190); lblInfo.Font = Enum.Font.Gotham
 lblInfo.TextSize = 12; lblInfo.TextWrapped = true; lblInfo.Parent = about
 
--- Anti AFK
 LP.Idled:Connect(function()
     if State.AutoAFK then
         pcall(function()
@@ -1000,4 +1024,4 @@ CloseBtn.MouseButton1Click:Connect(function()
 end)
 
 getgenv().CCHLoaded = true
-log("🍌 Củ Chuối Hub v10 loaded. Owner: m53_ | CommF=" .. tostring(CommF ~= nil))
+log("🍌 Củ Chuối Hub v11 loaded. Owner: m53_ | CommF=" .. tostring(CommF ~= nil))
