@@ -1,14 +1,13 @@
--- Bonk Hub v6 (Custom UI - Mobile Safe + Pixel Cat Background)
+-- Bonk Hub v7
 -- Owner: m53_
--- Dán ID ảnh mèo đã upload lên Roblox vào đây (chỉ dãy số), để "" nếu dùng nền vẽ sẵn
+-- Dán ID decal ảnh mèo (chỉ số) vào đây, hoặc để "" để dùng nền pastel vẽ sẵn
 local BG_ASSET_ID = ""
 
-if getgenv().BonkHub_Loaded then
-    pcall(function()
-        if getgenv().BonkGui then getgenv().BonkGui:Destroy() end
-    end)
+-- Cleanup instance cũ nếu chạy lại
+do
+    if getgenv().BonkHubCleanup then pcall(getgenv().BonkHubCleanup) end
 end
-getgenv().BonkHub_Loaded = true
+getgenv().BonkHubCleanup = nil
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local VirtualUser = game:GetService("VirtualUser")
 local HttpService = game:GetService("HttpService")
 local TeleportService = game:GetService("TeleportService")
+local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
@@ -52,7 +52,7 @@ local function getChar()
     if c and c:FindFirstChild("HumanoidRootPart") and c:FindFirstChildOfClass("Humanoid") then return c end
 end
 local function getHRP() local c = getChar(); return c and c.HumanoidRootPart end
-local function tp(cf) local h = getHRP(); if h then h.CFrame = cf end end
+local function tp(cf) local h = getHRP(); if h and cf then h.CFrame = cf end end
 
 local function getEnemies()
     local t = {}
@@ -91,7 +91,12 @@ local function attack(target)
     c.HumanoidRootPart.CFrame = ehrp.CFrame * CFrame.new(0, 3, 4)
     local tool = c:FindFirstChildOfClass("Tool")
     if tool then pcall(function() tool:Activate() end) end
-    pcall(function() VirtualUser:ClickButton1(Vector2.new()) end)
+    pcall(function() VirtualUser:ClickButton1(Vector2.new(0,0)) end)
+end
+local function islandPart(name)
+    local locs = Workspace:FindFirstChild("_WorldOrigin")
+    if locs then locs = locs:FindFirstChild("Locations") end
+    if locs then return locs:FindFirstChild(name) end
 end
 
 -- ===== Loops =====
@@ -160,11 +165,6 @@ task.spawn(function() while task.wait(3) do
         end end
     end
 end end)
-local function islandPart(name)
-    local locs = Workspace:FindFirstChild("_WorldOrigin")
-    if locs then locs = locs:FindFirstChild("Locations") end
-    if locs then return locs:FindFirstChild(name) end
-end
 task.spawn(function() while task.wait(3) do
     if State.AutoKitsune then
         local k = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("KitsuneIsland")
@@ -243,6 +243,7 @@ task.spawn(function() while task.wait(1) do
         pcall(function() RFJobs:InvokeServer("FishingNPC","SellFish") end)
     end
 end end)
+
 local function hopServer()
     pcall(function()
         local raw = game:HttpGet("https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Asc&limit=100")
@@ -271,49 +272,92 @@ task.spawn(function() while task.wait(2) do
     end
 end end)
 
-local espFolder = Instance.new("Folder"); espFolder.Name = "BonkESP"; espFolder.Parent = Workspace
-local espTasks = {}
-local function clearESP()
-    for _, t in ipairs(espTasks) do pcall(function() task.cancel(t) end) end
-    espTasks = {}
-    for _, c in ipairs(espFolder:GetChildren()) do c:Destroy() end
-end
+-- ===== ESP (fixed: map theo model, không nhân bản) =====
+local espFolder = Instance.new("Folder")
+espFolder.Name = "BonkESP"
+espFolder.Parent = Workspace
+local espMap = {}
+local espThreads = {}
+
 local function addESP(model)
+    if espMap[model] then return end
     local hrp = model:FindFirstChild("HumanoidRootPart"); if not hrp then return end
     local bb = Instance.new("BillboardGui")
-    bb.Adornee = hrp; bb.Size = UDim2.new(4,0,2,0); bb.AlwaysOnTop = true; bb.Parent = espFolder
+    bb.Name = "ESP_"..model.Name
+    bb.Adornee = hrp
+    bb.Size = UDim2.new(4,0,2,0)
+    bb.AlwaysOnTop = true
+    bb.Parent = espFolder
     local text = Instance.new("TextLabel")
-    text.Size = UDim2.new(1,0,1,0); text.BackgroundTransparency = 1
-    text.TextColor3 = Color3.fromRGB(255,60,60); text.Font = Enum.Font.GothamBold
-    text.TextSize = 14; text.Parent = bb
+    text.Size = UDim2.new(1,0,1,0)
+    text.BackgroundTransparency = 1
+    text.TextColor3 = Color3.fromRGB(255,60,60)
+    text.Font = Enum.Font.GothamBold
+    text.TextSize = 14
+    text.Parent = bb
+    espMap[model] = bb
     local t = task.spawn(function()
-        while State.ESP and model.Parent do
+        while State.ESP and bb.Parent do
+            if not model.Parent then break end
             local hum = model:FindFirstChildOfClass("Humanoid")
-            text.Text = (hum and hum.Health > 0) and string.format("%s\n%d HP", model.Name, math.floor(hum.Health)) or ""
+            if hum and hum.Health > 0 then
+                text.Text = string.format("%s\n%d HP", model.Name, math.floor(hum.Health))
+            else
+                text.Text = ""
+            end
             task.wait(0.2)
         end
-        bb:Destroy()
     end)
-    table.insert(espTasks, t)
+    table.insert(espThreads, t)
 end
+
+local function clearESP()
+    for _, bb in pairs(espMap) do pcall(function() bb:Destroy() end) end
+    for _, t in ipairs(espThreads) do pcall(function() task.cancel(t) end) end
+    espMap = {}
+    espThreads = {}
+end
+
 task.spawn(function() while task.wait(1) do
     if State.ESP then
-        for _, e in ipairs(getEnemies()) do
-            if not espFolder:FindFirstChild(e.Name..tostring(e:GetDebugId())) then addESP(e) end
+        for _, e in ipairs(getEnemies()) do addESP(e) end
+        for model, bb in pairs(espMap) do
+            if not model.Parent then
+                pcall(function() bb:Destroy() end)
+                espMap[model] = nil
+            end
         end
     else
-        if #espFolder:GetChildren() > 0 then clearESP() end
+        if next(espMap) then clearESP() end
     end
 end end)
 
--- ===== CUSTOM UI =====
-local parentGui = (gethui and gethui()) or CoreGui or LP:WaitForChild("PlayerGui")
+-- ===== Custom UI =====
+local function pickParent()
+    local tries = {}
+    if gethui then
+        local ok, h = pcall(gethui)
+        if ok and typeof(h) == "Instance" then table.insert(tries, h) end
+    end
+    table.insert(tries, CoreGui)
+    table.insert(tries, LP:WaitForChild("PlayerGui"))
+    for _, p in ipairs(tries) do
+        local ok = pcall(function()
+            local test = Instance.new("Folder")
+            test.Parent = p
+            test:Destroy()
+        end)
+        if ok then return p end
+    end
+    return LP:WaitForChild("PlayerGui")
+end
+
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "BonkHubGUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent = parentGui
+ScreenGui.Parent = pickParent()
 getgenv().BonkGui = ScreenGui
 
 local Main = Instance.new("Frame")
@@ -326,14 +370,16 @@ Main.BorderSizePixel = 0
 Main.ClipsDescendants = true
 Main.Parent = ScreenGui
 
-local MainCorner = Instance.new("UICorner", Main)
+local MainCorner = Instance.new("UICorner")
 MainCorner.CornerRadius = UDim.new(0, 16)
+MainCorner.Parent = Main
 
-local MainStroke = Instance.new("UIStroke", Main)
+local MainStroke = Instance.new("UIStroke")
 MainStroke.Color = Color3.fromRGB(115, 135, 220)
 MainStroke.Thickness = 2
+MainStroke.Parent = Main
 
--- Background Image / Pixel Cat fallback
+-- Background: ảnh mèo nếu có ID, không thì vẽ pastel + mèo pixel
 if BG_ASSET_ID ~= "" then
     local bg = Instance.new("ImageLabel")
     bg.Name = "CatBG"
@@ -358,7 +404,6 @@ else
     grad.Rotation = 45
     grad.Parent = bg
 
-    -- Pixel clouds
     for i = 1, 5 do
         local cl = Instance.new("Frame")
         cl.Size = UDim2.new(0.18 + i*0.02, 0, 0.08, 0)
@@ -368,10 +413,9 @@ else
         cl.BorderSizePixel = 0
         cl.ZIndex = 2
         cl.Parent = bg
-        local c = Instance.new("UICorner", cl); c.CornerRadius = UDim.new(1, 0)
+        local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = cl
     end
 
-    -- Pixel Cat (white, purple-blue outline)
     local cat = Instance.new("Frame")
     cat.Name = "PixelCat"
     cat.Size = UDim2.new(0.24, 0, 0.30, 0)
@@ -392,25 +436,19 @@ else
     end
     local white = Color3.fromRGB(255, 255, 255)
     local outline = Color3.fromRGB(95, 110, 195)
-    -- body
     part(0.18, 0.55, 0.55, 0.35, outline, 3)
     part(0.2, 0.56, 0.51, 0.31, white, 4)
-    -- tail
     part(0.68, 0.65, 0.28, 0.12, outline, 3)
     part(0.7, 0.67, 0.24, 0.08, white, 4)
-    -- head
     part(0.05, 0.18, 0.45, 0.42, outline, 3)
     part(0.07, 0.20, 0.41, 0.38, white, 4)
-    -- ears
     part(0.05, 0.04, 0.12, 0.18, outline, 3)
     part(0.07, 0.07, 0.08, 0.12, white, 4)
     part(0.38, 0.04, 0.12, 0.18, outline, 3)
     part(0.40, 0.07, 0.08, 0.12, white, 4)
-    -- sleepy eye
     part(0.22, 0.38, 0.12, 0.04, outline, 5)
 end
 
--- Glass overlay
 local Glass = Instance.new("Frame")
 Glass.Size = UDim2.new(1, 0, 1, 0)
 Glass.BackgroundColor3 = Color3.fromRGB(18, 22, 42)
@@ -419,9 +457,11 @@ Glass.BorderSizePixel = 0
 Glass.ZIndex = 5
 Glass.Parent = Main
 
--- Top Bar
+local TOPBAR_H = 44
+local SIDEBAR_W = 120
+
 local TopBar = Instance.new("Frame")
-TopBar.Size = UDim2.new(1, 0, 0, 44)
+TopBar.Size = UDim2.new(1, 0, 0, TOPBAR_H)
 TopBar.BackgroundColor3 = Color3.fromRGB(28, 34, 62)
 TopBar.BackgroundTransparency = 0.15
 TopBar.BorderSizePixel = 0
@@ -435,10 +475,34 @@ Title.BackgroundTransparency = 1
 Title.Text = "🐱 Bonk Hub  |  Owner: m53_"
 Title.TextColor3 = Color3.fromRGB(255, 255, 255)
 Title.Font = Enum.Font.GothamBold
-Title.TextSize = 16
+Title.TextSize = 15
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.ZIndex = 11
 Title.Parent = TopBar
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 34, 0, 34)
+MinBtn.Position = UDim2.new(1, -80, 0, 5)
+MinBtn.BackgroundColor3 = Color3.fromRGB(60, 80, 150)
+MinBtn.Text = "—"
+MinBtn.TextColor3 = Color3.fromRGB(255,255,255)
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 18
+MinBtn.ZIndex = 12
+MinBtn.Parent = TopBar
+local MinCorner = Instance.new("UICorner"); MinCorner.CornerRadius = UDim.new(0, 8); MinCorner.Parent = MinBtn
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 34, 0, 34)
+CloseBtn.Position = UDim2.new(1, -40, 0, 5)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
+CloseBtn.Text = "×"
+CloseBtn.TextColor3 = Color3.fromRGB(255,255,255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 20
+CloseBtn.ZIndex = 12
+CloseBtn.Parent = TopBar
+local CloseCorner = Instance.new("UICorner"); CloseCorner.CornerRadius = UDim.new(0, 8); CloseCorner.Parent = CloseBtn
 
 -- Draggable
 local dragging, dragInput, dragStart, startPos
@@ -457,40 +521,25 @@ TopBar.InputChanged:Connect(function(input)
         dragInput = input
     end
 end)
-game:GetService("UserInputService").InputChanged:Connect(function(input)
+UserInputService.InputChanged:Connect(function(input)
     if dragging and input == dragInput then
         local delta = input.Position - dragStart
         Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end
 end)
 
--- Minimize button
-local MinBtn = Instance.new("TextButton")
-MinBtn.Size = UDim2.new(0, 34, 0, 34)
-MinBtn.Position = UDim2.new(1, -42, 0, 5)
-MinBtn.BackgroundColor3 = Color3.fromRGB(60, 80, 150)
-MinBtn.Text = "—"
-MinBtn.TextColor3 = Color3.fromRGB(255,255,255)
-MinBtn.Font = Enum.Font.GothamBold
-MinBtn.TextSize = 18
-MinBtn.ZIndex = 12
-MinBtn.Parent = TopBar
-Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 8)
-
+local origSize = Main.Size
 local minimized = false
 MinBtn.MouseButton1Click:Connect(function()
     minimized = not minimized
-    if minimized then
-        Main.Size = UDim2.new(0.35, 0, 0, 44)
-    else
-        Main.Size = UDim2.new(0.86, 0, 0.8, 0)
-    end
+    if minimized then Main.Size = UDim2.new(0, 220, 0, TOPBAR_H)
+    else Main.Size = origSize end
 end)
 
 -- Sidebar
 local Sidebar = Instance.new("ScrollingFrame")
-Sidebar.Size = UDim2.new(0, 132, 1, -44)
-Sidebar.Position = UDim2.new(0, 0, 0, 44)
+Sidebar.Size = UDim2.new(0, SIDEBAR_W, 1, -TOPBAR_H)
+Sidebar.Position = UDim2.new(0, 0, 0, TOPBAR_H)
 Sidebar.BackgroundColor3 = Color3.fromRGB(22, 26, 48)
 Sidebar.BackgroundTransparency = 0.25
 Sidebar.BorderSizePixel = 0
@@ -513,8 +562,8 @@ SidePad.Parent = Sidebar
 
 -- Content
 local Content = Instance.new("ScrollingFrame")
-Content.Size = UDim2.new(1, -144, 1, -54)
-Content.Position = UDim2.new(0, 138, 0, 50)
+Content.Size = UDim2.new(1, -SIDEBAR_W - 8, 1, -TOPBAR_H - 10)
+Content.Position = UDim2.new(0, SIDEBAR_W + 6, 0, TOPBAR_H + 6)
 Content.BackgroundTransparency = 1
 Content.BorderSizePixel = 0
 Content.ScrollBarThickness = 3
@@ -530,16 +579,13 @@ ContentLayout.Parent = Content
 
 -- Page switcher
 local Pages = {}
-local currentTab = nil
+local pageButtons = {}
 local function openTab(name)
-    currentTab = name
     for k, page in pairs(Pages) do
         page.Visible = (k == name)
     end
-    for _, btn in ipairs(Sidebar:GetChildren()) do
-        if btn:IsA("TextButton") then
-            btn.BackgroundColor3 = (btn.Name == name) and Color3.fromRGB(95, 130, 240) or Color3.fromRGB(35, 42, 75)
-        end
+    for k, btn in pairs(pageButtons) do
+        btn.BackgroundColor3 = (k == name) and Color3.fromRGB(95, 130, 240) or Color3.fromRGB(35, 42, 75)
     end
     Content.CanvasPosition = Vector2.new(0, 0)
 end
@@ -547,20 +593,20 @@ end
 -- Widget builders
 local function makePage(name)
     local tabBtn = Instance.new("TextButton")
-    tabBtn.Name = name
-    tabBtn.Size = UDim2.new(1, 0, 0, 32)
+    tabBtn.Name = "Tab_"..name
+    tabBtn.Size = UDim2.new(1, 0, 0, 34)
     tabBtn.BackgroundColor3 = Color3.fromRGB(35, 42, 75)
     tabBtn.Text = name
     tabBtn.TextColor3 = Color3.fromRGB(230, 238, 255)
     tabBtn.Font = Enum.Font.GothamMedium
-    tabBtn.TextSize = 13
+    tabBtn.TextSize = 12
     tabBtn.TextXAlignment = Enum.TextXAlignment.Left
     tabBtn.Parent = Sidebar
-    Instance.new("UICorner", tabBtn).CornerRadius = UDim.new(0, 8)
-    local pad = Instance.new("UIPadding", tabBtn); pad.PaddingLeft = UDim.new(0, 10)
+    local tc = Instance.new("UICorner"); tc.CornerRadius = UDim.new(0, 8); tc.Parent = tabBtn
+    local tp2 = Instance.new("UIPadding"); tp2.PaddingLeft = UDim.new(0, 10); tp2.Parent = tabBtn
 
     local page = Instance.new("Frame")
-    page.Name = name
+    page.Name = "Page_"..name
     page.Size = UDim2.new(1, -6, 0, 0)
     page.AutomaticSize = Enum.AutomaticSize.Y
     page.BackgroundTransparency = 1
@@ -573,6 +619,7 @@ local function makePage(name)
     lay.Parent = page
 
     Pages[name] = page
+    pageButtons[name] = tabBtn
     tabBtn.MouseButton1Click:Connect(function() openTab(name) end)
     return page
 end
@@ -584,15 +631,18 @@ local function addSection(page, title)
     card.BackgroundColor3 = Color3.fromRGB(28, 34, 64)
     card.BackgroundTransparency = 0.15
     card.Parent = page
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
-    local stroke = Instance.new("UIStroke", card); stroke.Color = Color3.fromRGB(110, 130, 220); stroke.Transparency = 0.5
 
-    local pad = Instance.new("UIPadding", card)
+    local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 10); cc.Parent = card
+    local cs = Instance.new("UIStroke"); cs.Color = Color3.fromRGB(110, 130, 220); cs.Transparency = 0.5; cs.Parent = card
+
+    local pad = Instance.new("UIPadding")
     pad.PaddingTop = UDim.new(0, 8); pad.PaddingBottom = UDim.new(0, 8)
     pad.PaddingLeft = UDim.new(0, 10); pad.PaddingRight = UDim.new(0, 10)
+    pad.Parent = card
 
-    local lay = Instance.new("UIListLayout", card)
+    local lay = Instance.new("UIListLayout")
     lay.Padding = UDim.new(0, 6); lay.SortOrder = Enum.SortOrder.LayoutOrder
+    lay.Parent = card
 
     local hdr = Instance.new("TextLabel")
     hdr.Size = UDim2.new(1, 0, 0, 22)
@@ -602,8 +652,8 @@ local function addSection(page, title)
     hdr.Font = Enum.Font.GothamBold
     hdr.TextSize = 14
     hdr.TextXAlignment = Enum.TextXAlignment.Left
-    hdr.LayoutOrder = 1
     hdr.Parent = card
+    -- không set LayoutOrder: hdr tạo trước nên hiển thị đầu
     return card
 end
 
@@ -620,7 +670,7 @@ local function addToggle(card, label, key)
     lbl.Text = label
     lbl.TextColor3 = Color3.fromRGB(240, 245, 255)
     lbl.Font = Enum.Font.Gotham
-    lbl.TextSize = 13
+    lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.Parent = row
 
@@ -629,14 +679,14 @@ local function addToggle(card, label, key)
     sw.Position = UDim2.new(1, -42, 0.5, -11)
     sw.BackgroundColor3 = State[key] and Color3.fromRGB(95, 130, 240) or Color3.fromRGB(70, 78, 110)
     sw.Parent = row
-    Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
+    local sc = Instance.new("UICorner"); sc.CornerRadius = UDim.new(1, 0); sc.Parent = sw
 
     local knob = Instance.new("Frame")
     knob.Size = UDim2.new(0, 16, 0, 16)
     knob.Position = State[key] and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
     knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     knob.Parent = sw
-    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+    local kc = Instance.new("UICorner"); kc.CornerRadius = UDim.new(1, 0); kc.Parent = knob
 
     row.MouseButton1Click:Connect(function()
         State[key] = not State[key]
@@ -647,15 +697,19 @@ end
 
 local function addCycle(card, label, values, key, formatter)
     local idx = 1
+    local cur = State[key]
     for i, v in ipairs(values) do
-        if tostring(v) == tostring(State[key]) then idx = i break end
+        if type(v) == "number" and type(cur) == "number" then
+            if math.abs(v - cur) < 0.0001 then idx = i break end
+        elseif tostring(v) == tostring(cur) then
+            idx = i break
+        end
     end
     State[key] = values[idx]
 
-    local row = Instance.new("TextButton")
+    local row = Instance.new("Frame")
     row.Size = UDim2.new(1, 0, 0, 32)
     row.BackgroundTransparency = 1
-    row.Text = ""
     row.Parent = card
 
     local lbl = Instance.new("TextLabel")
@@ -664,22 +718,22 @@ local function addCycle(card, label, values, key, formatter)
     lbl.Text = label
     lbl.TextColor3 = Color3.fromRGB(240, 245, 255)
     lbl.Font = Enum.Font.Gotham
-    lbl.TextSize = 13
+    lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.Parent = row
 
     local valBtn = Instance.new("TextButton")
-    valBtn.Size = UDim2.new(0.46, 0, 0, 26)
-    valBtn.Position = UDim2.new(0.54, 0, 0, 3)
+    valBtn.Size = UDim2.new(0.48, 0, 0, 26)
+    valBtn.Position = UDim2.new(0.52, 0, 0, 3)
     valBtn.BackgroundColor3 = Color3.fromRGB(42, 50, 90)
     valBtn.TextColor3 = Color3.fromRGB(180, 210, 255)
     valBtn.Font = Enum.Font.GothamMedium
     valBtn.TextSize = 12
     valBtn.Text = formatter and formatter(State[key]) or tostring(State[key])
     valBtn.Parent = row
-    Instance.new("UICorner", valBtn).CornerRadius = UDim.new(0, 6)
+    local vc = Instance.new("UICorner"); vc.CornerRadius = UDim.new(0, 6); vc.Parent = valBtn
 
-    row.MouseButton1Click:Connect(function()
+    valBtn.MouseButton1Click:Connect(function()
         idx = idx % #values + 1
         State[key] = values[idx]
         valBtn.Text = formatter and formatter(State[key]) or tostring(State[key])
@@ -693,16 +747,16 @@ local function addButton(card, label, fn)
     btn.Text = label
     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 13
+    btn.TextSize = 12
     btn.Parent = card
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+    local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0, 8); bc.Parent = btn
     btn.MouseButton1Click:Connect(function()
         local ok, err = pcall(fn)
         if not ok then warn("[BonkHub] "..tostring(err)) end
     end)
 end
 
--- Build Tabs
+-- ===== Tabs =====
 local pFarm = makePage("Farming")
 local s1 = addSection(pFarm, "Auto Farm")
 addToggle(s1, "Auto Farm Level", "AutoFarmLevel")
@@ -836,7 +890,7 @@ local info = addSection(pSet, "Info")
 local lblInfo = Instance.new("TextLabel")
 lblInfo.Size = UDim2.new(1, 0, 0, 44)
 lblInfo.BackgroundTransparency = 1
-lblInfo.Text = "Bonk Hub v6 | Owner: m53_\nẢnh nền: dán ID decal mèo vào BG_ASSET_ID ở đầu script."
+lblInfo.Text = "Bonk Hub v7 | Owner: m53_\nBG_ASSET_ID hiện tại: "..(BG_ASSET_ID == "" and "(chưa có - dùng nền vẽ)" or BG_ASSET_ID)
 lblInfo.TextColor3 = Color3.fromRGB(210, 225, 255)
 lblInfo.Font = Enum.Font.Gotham
 lblInfo.TextSize = 12
@@ -844,3 +898,25 @@ lblInfo.TextWrapped = true
 lblInfo.Parent = info
 
 openTab("Farming")
+
+-- Cleanup
+getgenv().BonkHubCleanup = function()
+    pcall(function() clearESP() end)
+    pcall(function()
+        if espFolder and espFolder.Parent then espFolder:Destroy() end
+    end)
+    pcall(function()
+        if ScreenGui and ScreenGui.Parent then ScreenGui:Destroy() end
+    end)
+    pcall(function()
+        for _, conn in ipairs({}) do end
+    end)
+    getgenv().BonkHub_Loaded = nil
+    getgenv().BonkGui = nil
+end
+
+CloseBtn.MouseButton1Click:Connect(function()
+    if getgenv().BonkHubCleanup then pcall(getgenv().BonkHubCleanup) end
+end)
+
+getgenv().BonkHub_Loaded = true
