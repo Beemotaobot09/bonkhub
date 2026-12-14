@@ -1,11 +1,12 @@
--- Bonk Hub v5
+-- Bonk Hub v6 (Custom UI - Mobile Safe + Pixel Cat Background)
 -- Owner: m53_
--- Game: Blox Fruits
--- Dán Asset ID ảnh nền vào đây (số sau /asset/ khi upload decal lên Roblox)
-local BG_ASSET_ID = "0"  -- ví dụ: "1234567890"
+-- Dán ID ảnh mèo đã upload lên Roblox vào đây (chỉ dãy số), để "" nếu dùng nền vẽ sẵn
+local BG_ASSET_ID = ""
 
 if getgenv().BonkHub_Loaded then
-    pcall(function() if getgenv().BonkWindow then getgenv().BonkWindow:Destroy() end end)
+    pcall(function()
+        if getgenv().BonkGui then getgenv().BonkGui:Destroy() end
+    end)
 end
 getgenv().BonkHub_Loaded = true
 
@@ -30,7 +31,7 @@ local State = {
     AutoCakePrince=false, AutoDoughKing=false, AutoSummonCP=false,
     AutoFactoryRaid=false, AutoPirateRaid=false,
     FastAttack=false, AutoHaki=false, AutoTrain=false, AttackDelay=0.12,
-    AutoRaceV3=false, AutoRaceV4=false, AutoRaceV4Hop=false,
+    AutoRaceV3=false, AutoRaceV4=false,
     AutoKitsune=false, AutoMirage=false, AutoPrehistoric=false, AutoFrozen=false,
     AutoSeaBeast=false, AutoTerrorShark=false, AutoLeviathan=false,
     AutoFruitSniper=false, AutoStoreFruit=false,
@@ -42,11 +43,10 @@ local State = {
     SelectedBoss="Bandit", SelectedMaterial="Bandit",
     SelectedStat="Melee", StatAmount=1,
     Sea1Pick="Starter Island", Sea2Pick="Kingdom of Rose", Sea3Pick="Port Town",
-    BackgroundOn=false,
 }
 getgenv().BonkState = State
 
--- ===== core helpers =====
+-- ===== Helpers =====
 local function getChar()
     local c = LP.Character
     if c and c:FindFirstChild("HumanoidRootPart") and c:FindFirstChildOfClass("Humanoid") then return c end
@@ -94,7 +94,7 @@ local function attack(target)
     pcall(function() VirtualUser:ClickButton1(Vector2.new()) end)
 end
 
--- ===== loops (giữ nguyên từ v4) =====
+-- ===== Loops =====
 task.spawn(function() while task.wait(State.AttackDelay) do
     if State.AutoFarmLevel then attack(nearestEnemy()) end
 end end)
@@ -136,7 +136,6 @@ end end)
 task.spawn(function() while task.wait(5) do
     if State.AutoSpawn then pcall(function() CommF:InvokeServer("SetSpawnPoint") end) end
 end end)
-
 task.spawn(function() while task.wait(2) do
     if State.AutoRaceV3 then pcall(function() CommF:InvokeServer("ActivateRaceAbility") end) end
     if State.AutoRaceV4 then
@@ -148,7 +147,6 @@ task.spawn(function() while task.wait(2) do
         if temple and temple:FindFirstChild("HumanoidRootPart") then tp(temple.HumanoidRootPart.CFrame) end
     end
 end end)
-
 task.spawn(function() while task.wait(3) do
     if State.AutoSummonCP then pcall(function() CommF:InvokeServer("CakePrinceSpawner", true) end) end
     if State.AutoFactoryRaid then
@@ -162,7 +160,6 @@ task.spawn(function() while task.wait(3) do
         end end
     end
 end end)
-
 local function islandPart(name)
     local locs = Workspace:FindFirstChild("_WorldOrigin")
     if locs then locs = locs:FindFirstChild("Locations") end
@@ -177,7 +174,6 @@ task.spawn(function() while task.wait(3) do
     if State.AutoPrehistoric then local p = islandPart("Prehistoric Island"); if p then tp(p.CFrame + Vector3.new(0,30,0)) end end
     if State.AutoFrozen then local f = islandPart("Frozen Dimension"); if f then tp(f.CFrame + Vector3.new(0,30,0)) end end
 end end)
-
 task.spawn(function() while task.wait(1) do
     if State.AutoSeaBeast then
         for _, n in ipairs({"Sea Beast","Terror Shark"}) do
@@ -187,7 +183,6 @@ task.spawn(function() while task.wait(1) do
     if State.AutoTerrorShark then attack(findByName("Terror Shark")) end
     if State.AutoLeviathan then attack(findByName("Leviathan")) end
 end end)
-
 task.spawn(function() while task.wait(2) do
     if State.AutoFruitSniper then
         pcall(function()
@@ -214,7 +209,6 @@ task.spawn(function() while task.wait(2) do
         end)
     end
 end end)
-
 task.spawn(function() while task.wait(5) do
     if State.AutoSwordBuy then
         pcall(function()
@@ -225,13 +219,11 @@ task.spawn(function() while task.wait(5) do
         end)
     end
 end end)
-
 task.spawn(function() while task.wait(3) do
     if State.AutoBuyHaki then pcall(function() CommF:InvokeServer("BuyHaki","Geppo") end) end
     if State.AutoBuyEnergy then pcall(function() CommF:InvokeServer("BuyHaki","Buso") end) end
     if State.AutoBuyFragments then pcall(function() CommF:InvokeServer("BlackbeardReward","Refund","1") end) end
 end end)
-
 task.spawn(function() while task.wait(5) do
     if State.AutoBoat then
         pcall(function()
@@ -240,7 +232,6 @@ task.spawn(function() while task.wait(5) do
         end)
     end
 end end)
-
 task.spawn(function() while task.wait(1) do
     if State.AutoFish then
         local c = getChar()
@@ -252,7 +243,6 @@ task.spawn(function() while task.wait(1) do
         pcall(function() RFJobs:InvokeServer("FishingNPC","SellFish") end)
     end
 end end)
-
 local function hopServer()
     pcall(function()
         local raw = game:HttpGet("https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Asc&limit=100")
@@ -316,171 +306,472 @@ task.spawn(function() while task.wait(1) do
     end
 end end)
 
--- ===== UI =====
-local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
-local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua"))()
-local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua"))()
+-- ===== CUSTOM UI =====
+local parentGui = (gethui and gethui()) or CoreGui or LP:WaitForChild("PlayerGui")
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BonkHubGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = parentGui
+getgenv().BonkGui = ScreenGui
 
-local Window = Fluent:CreateWindow({
-    Title = "Bonk Hub",
-    Subtitle = "Owner: m53_   |   Blox Fruits   v5",
-    TabWidth = 160,
-    Size = UDim2.fromOffset(640, 520),
-    Acrylic = true,
-    Theme = "Darker",
-    MinimizeKey = Enum.KeyCode.RightShift,
-})
-getgenv().BonkWindow = Window
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.new(0.86, 0, 0.8, 0)
+Main.Position = UDim2.new(0.07, 0, 0.1, 0)
+Main.BackgroundColor3 = Color3.fromRGB(235, 240, 255)
+Main.BackgroundTransparency = 0.08
+Main.BorderSizePixel = 0
+Main.ClipsDescendants = true
+Main.Parent = ScreenGui
 
--- ===== background image =====
-local bgLabel = nil
-local function applyBackground()
-    if not State.BackgroundOn or BG_ASSET_ID == "0" then return end
-    pcall(function()
-        local gui = CoreGui:FindFirstChild("Fluent") or LP:FindFirstChild("PlayerGui") and LP.PlayerGui:FindFirstChild("Fluent")
-        if not gui then
-            for _, g in ipairs(CoreGui:GetChildren()) do
-                if g:IsA("ScreenGui") and g.Name:lower():find("fluent") then gui = g break end
-            end
-            if not gui then
-                for _, g in ipairs(LP.PlayerGui:GetChildren()) do
-                    if g:IsA("ScreenGui") and g.Name:lower():find("fluent") then gui = g break end
-                end
-            end
+local MainCorner = Instance.new("UICorner", Main)
+MainCorner.CornerRadius = UDim.new(0, 16)
+
+local MainStroke = Instance.new("UIStroke", Main)
+MainStroke.Color = Color3.fromRGB(115, 135, 220)
+MainStroke.Thickness = 2
+
+-- Background Image / Pixel Cat fallback
+if BG_ASSET_ID ~= "" then
+    local bg = Instance.new("ImageLabel")
+    bg.Name = "CatBG"
+    bg.Size = UDim2.new(1, 0, 1, 0)
+    bg.BackgroundTransparency = 1
+    bg.Image = "rbxassetid://" .. BG_ASSET_ID
+    bg.ScaleType = Enum.ScaleType.Crop
+    bg.ZIndex = 1
+    bg.Parent = Main
+else
+    local bg = Instance.new("Frame")
+    bg.Size = UDim2.new(1, 0, 1, 0)
+    bg.BorderSizePixel = 0
+    bg.ZIndex = 1
+    bg.Parent = Main
+    local grad = Instance.new("UIGradient")
+    grad.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(185, 210, 255)),
+        ColorSequenceKeypoint.new(0.55, Color3.fromRGB(120, 150, 230)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 245, 215)),
+    }
+    grad.Rotation = 45
+    grad.Parent = bg
+
+    -- Pixel clouds
+    for i = 1, 5 do
+        local cl = Instance.new("Frame")
+        cl.Size = UDim2.new(0.18 + i*0.02, 0, 0.08, 0)
+        cl.Position = UDim2.new(0.1 + i*0.15, 0, 0.05 + (i%2)*0.12, 0)
+        cl.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        cl.BackgroundTransparency = 0.25
+        cl.BorderSizePixel = 0
+        cl.ZIndex = 2
+        cl.Parent = bg
+        local c = Instance.new("UICorner", cl); c.CornerRadius = UDim.new(1, 0)
+    end
+
+    -- Pixel Cat (white, purple-blue outline)
+    local cat = Instance.new("Frame")
+    cat.Name = "PixelCat"
+    cat.Size = UDim2.new(0.24, 0, 0.30, 0)
+    cat.Position = UDim2.new(0.04, 0, 0.62, 0)
+    cat.BackgroundTransparency = 1
+    cat.ZIndex = 3
+    cat.Parent = bg
+
+    local function part(px, py, sx, sy, col, z)
+        local p = Instance.new("Frame")
+        p.Position = UDim2.new(px, 0, py, 0)
+        p.Size = UDim2.new(sx, 0, sy, 0)
+        p.BackgroundColor3 = col
+        p.BorderSizePixel = 0
+        p.ZIndex = z or 4
+        p.Parent = cat
+        return p
+    end
+    local white = Color3.fromRGB(255, 255, 255)
+    local outline = Color3.fromRGB(95, 110, 195)
+    -- body
+    part(0.18, 0.55, 0.55, 0.35, outline, 3)
+    part(0.2, 0.56, 0.51, 0.31, white, 4)
+    -- tail
+    part(0.68, 0.65, 0.28, 0.12, outline, 3)
+    part(0.7, 0.67, 0.24, 0.08, white, 4)
+    -- head
+    part(0.05, 0.18, 0.45, 0.42, outline, 3)
+    part(0.07, 0.20, 0.41, 0.38, white, 4)
+    -- ears
+    part(0.05, 0.04, 0.12, 0.18, outline, 3)
+    part(0.07, 0.07, 0.08, 0.12, white, 4)
+    part(0.38, 0.04, 0.12, 0.18, outline, 3)
+    part(0.40, 0.07, 0.08, 0.12, white, 4)
+    -- sleepy eye
+    part(0.22, 0.38, 0.12, 0.04, outline, 5)
+end
+
+-- Glass overlay
+local Glass = Instance.new("Frame")
+Glass.Size = UDim2.new(1, 0, 1, 0)
+Glass.BackgroundColor3 = Color3.fromRGB(18, 22, 42)
+Glass.BackgroundTransparency = 0.55
+Glass.BorderSizePixel = 0
+Glass.ZIndex = 5
+Glass.Parent = Main
+
+-- Top Bar
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 44)
+TopBar.BackgroundColor3 = Color3.fromRGB(28, 34, 62)
+TopBar.BackgroundTransparency = 0.15
+TopBar.BorderSizePixel = 0
+TopBar.ZIndex = 10
+TopBar.Parent = Main
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -90, 1, 0)
+Title.Position = UDim2.new(0, 14, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "🐱 Bonk Hub  |  Owner: m53_"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 16
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.ZIndex = 11
+Title.Parent = TopBar
+
+-- Draggable
+local dragging, dragInput, dragStart, startPos
+TopBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+TopBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Minimize button
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 34, 0, 34)
+MinBtn.Position = UDim2.new(1, -42, 0, 5)
+MinBtn.BackgroundColor3 = Color3.fromRGB(60, 80, 150)
+MinBtn.Text = "—"
+MinBtn.TextColor3 = Color3.fromRGB(255,255,255)
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 18
+MinBtn.ZIndex = 12
+MinBtn.Parent = TopBar
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 8)
+
+local minimized = false
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    if minimized then
+        Main.Size = UDim2.new(0.35, 0, 0, 44)
+    else
+        Main.Size = UDim2.new(0.86, 0, 0.8, 0)
+    end
+end)
+
+-- Sidebar
+local Sidebar = Instance.new("ScrollingFrame")
+Sidebar.Size = UDim2.new(0, 132, 1, -44)
+Sidebar.Position = UDim2.new(0, 0, 0, 44)
+Sidebar.BackgroundColor3 = Color3.fromRGB(22, 26, 48)
+Sidebar.BackgroundTransparency = 0.25
+Sidebar.BorderSizePixel = 0
+Sidebar.ScrollBarThickness = 2
+Sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Sidebar.CanvasSize = UDim2.new()
+Sidebar.ZIndex = 10
+Sidebar.Parent = Main
+
+local SideLayout = Instance.new("UIListLayout")
+SideLayout.Padding = UDim.new(0, 6)
+SideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SideLayout.Parent = Sidebar
+
+local SidePad = Instance.new("UIPadding")
+SidePad.PaddingTop = UDim.new(0, 8)
+SidePad.PaddingLeft = UDim.new(0, 8)
+SidePad.PaddingRight = UDim.new(0, 8)
+SidePad.Parent = Sidebar
+
+-- Content
+local Content = Instance.new("ScrollingFrame")
+Content.Size = UDim2.new(1, -144, 1, -54)
+Content.Position = UDim2.new(0, 138, 0, 50)
+Content.BackgroundTransparency = 1
+Content.BorderSizePixel = 0
+Content.ScrollBarThickness = 3
+Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Content.CanvasSize = UDim2.new()
+Content.ZIndex = 10
+Content.Parent = Main
+
+local ContentLayout = Instance.new("UIListLayout")
+ContentLayout.Padding = UDim.new(0, 8)
+ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ContentLayout.Parent = Content
+
+-- Page switcher
+local Pages = {}
+local currentTab = nil
+local function openTab(name)
+    currentTab = name
+    for k, page in pairs(Pages) do
+        page.Visible = (k == name)
+    end
+    for _, btn in ipairs(Sidebar:GetChildren()) do
+        if btn:IsA("TextButton") then
+            btn.BackgroundColor3 = (btn.Name == name) and Color3.fromRGB(95, 130, 240) or Color3.fromRGB(35, 42, 75)
         end
-        if not gui then return end
-        local main = gui:FindFirstChild("MainFrame") or gui:FindFirstChild("Main") or gui
-        if bgLabel and bgLabel.Parent then bgLabel:Destroy() end
-        bgLabel = Instance.new("ImageLabel")
-        bgLabel.Name = "BonkBg"
-        bgLabel.Image = "rbxassetid://" .. BG_ASSET_ID
-        bgLabel.Size = UDim2.new(1, 0, 1, 0)
-        bgLabel.Position = UDim2.new(0, 0, 0, 0)
-        bgLabel.BackgroundTransparency = 1
-        bgLabel.ZIndex = 0
-        bgLabel.ScaleType = Enum.ScaleType.Crop
-        bgLabel.Parent = main
-        main.BackgroundTransparency = 1
+    end
+    Content.CanvasPosition = Vector2.new(0, 0)
+end
+
+-- Widget builders
+local function makePage(name)
+    local tabBtn = Instance.new("TextButton")
+    tabBtn.Name = name
+    tabBtn.Size = UDim2.new(1, 0, 0, 32)
+    tabBtn.BackgroundColor3 = Color3.fromRGB(35, 42, 75)
+    tabBtn.Text = name
+    tabBtn.TextColor3 = Color3.fromRGB(230, 238, 255)
+    tabBtn.Font = Enum.Font.GothamMedium
+    tabBtn.TextSize = 13
+    tabBtn.TextXAlignment = Enum.TextXAlignment.Left
+    tabBtn.Parent = Sidebar
+    Instance.new("UICorner", tabBtn).CornerRadius = UDim.new(0, 8)
+    local pad = Instance.new("UIPadding", tabBtn); pad.PaddingLeft = UDim.new(0, 10)
+
+    local page = Instance.new("Frame")
+    page.Name = name
+    page.Size = UDim2.new(1, -6, 0, 0)
+    page.AutomaticSize = Enum.AutomaticSize.Y
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.Parent = Content
+
+    local lay = Instance.new("UIListLayout")
+    lay.Padding = UDim.new(0, 8)
+    lay.SortOrder = Enum.SortOrder.LayoutOrder
+    lay.Parent = page
+
+    Pages[name] = page
+    tabBtn.MouseButton1Click:Connect(function() openTab(name) end)
+    return page
+end
+
+local function addSection(page, title)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, 0, 0, 0)
+    card.AutomaticSize = Enum.AutomaticSize.Y
+    card.BackgroundColor3 = Color3.fromRGB(28, 34, 64)
+    card.BackgroundTransparency = 0.15
+    card.Parent = page
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+    local stroke = Instance.new("UIStroke", card); stroke.Color = Color3.fromRGB(110, 130, 220); stroke.Transparency = 0.5
+
+    local pad = Instance.new("UIPadding", card)
+    pad.PaddingTop = UDim.new(0, 8); pad.PaddingBottom = UDim.new(0, 8)
+    pad.PaddingLeft = UDim.new(0, 10); pad.PaddingRight = UDim.new(0, 10)
+
+    local lay = Instance.new("UIListLayout", card)
+    lay.Padding = UDim.new(0, 6); lay.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local hdr = Instance.new("TextLabel")
+    hdr.Size = UDim2.new(1, 0, 0, 22)
+    hdr.BackgroundTransparency = 1
+    hdr.Text = title
+    hdr.TextColor3 = Color3.fromRGB(165, 195, 255)
+    hdr.Font = Enum.Font.GothamBold
+    hdr.TextSize = 14
+    hdr.TextXAlignment = Enum.TextXAlignment.Left
+    hdr.LayoutOrder = 1
+    hdr.Parent = card
+    return card
+end
+
+local function addToggle(card, label, key)
+    local row = Instance.new("TextButton")
+    row.Size = UDim2.new(1, 0, 0, 32)
+    row.BackgroundTransparency = 1
+    row.Text = ""
+    row.Parent = card
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -56, 1, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.TextColor3 = Color3.fromRGB(240, 245, 255)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 13
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local sw = Instance.new("Frame")
+    sw.Size = UDim2.new(0, 42, 0, 22)
+    sw.Position = UDim2.new(1, -42, 0.5, -11)
+    sw.BackgroundColor3 = State[key] and Color3.fromRGB(95, 130, 240) or Color3.fromRGB(70, 78, 110)
+    sw.Parent = row
+    Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 16, 0, 16)
+    knob.Position = State[key] and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.Parent = sw
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+    row.MouseButton1Click:Connect(function()
+        State[key] = not State[key]
+        sw.BackgroundColor3 = State[key] and Color3.fromRGB(95, 130, 240) or Color3.fromRGB(70, 78, 110)
+        knob.Position = State[key] and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
     end)
 end
 
--- ===== tabs =====
-local Tabs = {
-    Farm=Window:AddTab({Title="Farming",Icon="leaf"}),
-    Quest=Window:AddTab({Title="Quests",Icon="book"}),
-    Combat=Window:AddTab({Title="Combat",Icon="sword"}),
-    Events=Window:AddTab({Title="Events",Icon="zap"}),
-    Sea=Window:AddTab({Title="Sea Events",Icon="waves"}),
-    Raids=Window:AddTab({Title="Raids",Icon="shield"}),
-    Race=Window:AddTab({Title="Race V4",Icon="star"}),
-    Fruit=Window:AddTab({Title="Fruit",Icon="apple"}),
-    Fish=Window:AddTab({Title="Fishing",Icon="anchor"}),
-    Teleport=Window:AddTab({Title="Teleport",Icon="map"}),
-    Stats=Window:AddTab({Title="Stats",Icon="bar-chart"}),
-    Misc=Window:AddTab({Title="Misc",Icon="package"}),
-    Settings=Window:AddTab({Title="Settings",Icon="settings"}),
-}
+local function addCycle(card, label, values, key, formatter)
+    local idx = 1
+    for i, v in ipairs(values) do
+        if tostring(v) == tostring(State[key]) then idx = i break end
+    end
+    State[key] = values[idx]
 
--- helper: bọc pcall để UI không chết giữa chừng
-local function safe(fn)
-    local ok, err = pcall(fn)
-    if not ok then warn("[Bonk Hub UI] " .. tostring(err)) end
+    local row = Instance.new("TextButton")
+    row.Size = UDim2.new(1, 0, 0, 32)
+    row.BackgroundTransparency = 1
+    row.Text = ""
+    row.Parent = card
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.5, 0, 1, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.TextColor3 = Color3.fromRGB(240, 245, 255)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 13
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local valBtn = Instance.new("TextButton")
+    valBtn.Size = UDim2.new(0.46, 0, 0, 26)
+    valBtn.Position = UDim2.new(0.54, 0, 0, 3)
+    valBtn.BackgroundColor3 = Color3.fromRGB(42, 50, 90)
+    valBtn.TextColor3 = Color3.fromRGB(180, 210, 255)
+    valBtn.Font = Enum.Font.GothamMedium
+    valBtn.TextSize = 12
+    valBtn.Text = formatter and formatter(State[key]) or tostring(State[key])
+    valBtn.Parent = row
+    Instance.new("UICorner", valBtn).CornerRadius = UDim.new(0, 6)
+
+    row.MouseButton1Click:Connect(function()
+        idx = idx % #values + 1
+        State[key] = values[idx]
+        valBtn.Text = formatter and formatter(State[key]) or tostring(State[key])
+    end)
 end
 
--- FARM (gộp 1 groupbox trái + 1 phải)
-safe(function()
-    local g = Tabs.Farm:AddLeftGroupbox("Auto Farm")
-    g:AddToggle("AutoFarmLevel",{Title="Auto Farm Level",Default=false,Callback=function(v) State.AutoFarmLevel=v end})
-    g:AddToggle("AutoFarmChest",{Title="Auto Collect Chest",Default=false,Callback=function(v) State.AutoFarmChest=v end})
-    g:AddToggle("AutoBoss",{Title="Auto Farm Boss",Default=false,Callback=function(v) State.AutoBoss=v end})
-    g:AddDropdown("BossPick",{Title="Boss",Values={"Bandit","Don Swan","Cake Queen","Fajita","Kitsune","Leviathan"},Default=1,Multi=false,Callback=function(v) State.SelectedBoss=v end})
-end)
-safe(function()
-    local g = Tabs.Farm:AddRightGroupbox("Material")
-    g:AddToggle("AutoMaterial",{Title="Auto Farm Material",Default=false,Callback=function(v) State.AutoMaterial=v end})
-    g:AddDropdown("MatPick",{Title="Material",Values={"Bandit","Pirate","Soldier","Desert Bandit","Snow Bandit","Sky Bandit"},Default=1,Multi=false,Callback=function(v) State.SelectedMaterial=v end})
-    g:AddToggle("AutoBone",{Title="Auto Farm Bone",Default=false,Callback=function(v) State.AutoBone=v end})
-    g:AddToggle("AutoElite",{Title="Auto Elite Hunter",Default=false,Callback=function(v) State.AutoElite=v end})
-end)
+local function addButton(card, label, fn)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 32)
+    btn.BackgroundColor3 = Color3.fromRGB(65, 95, 210)
+    btn.Text = label
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 13
+    btn.Parent = card
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+    btn.MouseButton1Click:Connect(function()
+        local ok, err = pcall(fn)
+        if not ok then warn("[BonkHub] "..tostring(err)) end
+    end)
+end
 
--- QUEST
-safe(function()
-    local g = Tabs.Quest:AddLeftGroupbox("Quest")
-    g:AddToggle("AutoQuest",{Title="Auto Accept Quest",Default=false,Callback=function(v) State.AutoQuest=v end})
-    g:AddDropdown("QuestLevel",{Title="Level",Values={"1","15","30","60","90","120","150","200","300","600","900","1200"},Default=1,Multi=false,Callback=function(v) State.QuestLevel=v end})
-    g:AddButton({Title="Force Accept Now",Callback=function() pcall(function() CommF:InvokeServer("StartQuest","Level",State.QuestLevel) end) end})
-end)
+-- Build Tabs
+local pFarm = makePage("Farming")
+local s1 = addSection(pFarm, "Auto Farm")
+addToggle(s1, "Auto Farm Level", "AutoFarmLevel")
+addToggle(s1, "Auto Collect Chest", "AutoFarmChest")
+addToggle(s1, "Auto Farm Boss", "AutoBoss")
+addCycle(s1, "Select Boss", {"Bandit","Don Swan","Cake Queen","Fajita","Kitsune","Leviathan"}, "SelectedBoss")
+local s2 = addSection(pFarm, "Material & Bone")
+addToggle(s2, "Auto Farm Material", "AutoMaterial")
+addCycle(s2, "Select Material", {"Bandit","Pirate","Soldier","Desert Bandit","Snow Bandit","Sky Bandit"}, "SelectedMaterial")
+addToggle(s2, "Auto Farm Bone", "AutoBone")
+addToggle(s2, "Auto Elite Hunter", "AutoElite")
 
--- COMBAT
-safe(function()
-    local g = Tabs.Combat:AddLeftGroupbox("Combat")
-    g:AddToggle("FastAttack",{Title="Fast Attack",Default=false,Callback=function(v) State.FastAttack=v end})
-    g:AddToggle("AutoHaki",{Title="Auto Haki",Default=false,Callback=function(v) State.AutoHaki=v end})
-    g:AddToggle("AutoTrain",{Title="Auto Train",Default=false,Callback=function(v) State.AutoTrain=v end})
-    g:AddSlider("AttackDelay",{Title="Attack Delay",Min=0.05,Max=0.5,Default=0.12,Rounding=2,Callback=function(v) State.AttackDelay=v end})
-end)
+local pQuest = makePage("Quests")
+local sq = addSection(pQuest, "Quest Automation")
+addToggle(sq, "Auto Accept Quest", "AutoQuest")
+addCycle(sq, "Quest Level", {"1","15","30","60","90","120","150","200","300","600","900","1200"}, "QuestLevel")
+addButton(sq, "Force Accept Now", function() CommF:InvokeServer("StartQuest","Level",State.QuestLevel) end)
 
--- EVENTS
-safe(function()
-    local g = Tabs.Events:AddLeftGroupbox("World Events")
-    g:AddToggle("AutoKitsune",{Title="Auto Kitsune Island",Default=false,Callback=function(v) State.AutoKitsune=v end})
-    g:AddToggle("AutoMirage",{Title="Auto Mirage Island",Default=false,Callback=function(v) State.AutoMirage=v end})
-    g:AddToggle("AutoPrehistoric",{Title="Auto Prehistoric Island",Default=false,Callback=function(v) State.AutoPrehistoric=v end})
-    g:AddToggle("AutoFrozen",{Title="Auto Frozen Dimension",Default=false,Callback=function(v) State.AutoFrozen=v end})
-end)
-safe(function()
-    local g = Tabs.Events:AddRightGroupbox("Boss Events")
-    g:AddToggle("AutoCakePrince",{Title="Auto Farm Cake Prince",Default=false,Callback=function(v) State.AutoCakePrince=v end})
-    g:AddToggle("AutoSummonCP",{Title="Auto Summon Cake Prince",Default=false,Callback=function(v) State.AutoSummonCP=v end})
-    g:AddToggle("AutoDoughKing",{Title="Auto Farm Dough King",Default=false,Callback=function(v) State.AutoDoughKing=v end})
-end)
+local pCombat = makePage("Combat")
+local sc = addSection(pCombat, "Combat")
+addToggle(sc, "Fast Attack", "FastAttack")
+addToggle(sc, "Auto Haki (Buso + Ken)", "AutoHaki")
+addToggle(sc, "Auto Train", "AutoTrain")
+addCycle(sc, "Attack Delay", {0.05,0.08,0.1,0.12,0.15,0.2,0.3,0.5}, "AttackDelay", function(v) return tostring(v).."s" end)
 
--- SEA EVENTS
-safe(function()
-    local g = Tabs.Sea:AddLeftGroupbox("Sea")
-    g:AddToggle("AutoSeaBeast",{Title="Auto Sea Beast + Terror Shark",Default=false,Callback=function(v) State.AutoSeaBeast=v end})
-    g:AddToggle("AutoTerrorShark",{Title="Auto Terror Shark",Default=false,Callback=function(v) State.AutoTerrorShark=v end})
-    g:AddToggle("AutoLeviathan",{Title="Auto Leviathan",Default=false,Callback=function(v) State.AutoLeviathan=v end})
-end)
+local pEvents = makePage("Events")
+local se = addSection(pEvents, "World Events")
+addToggle(se, "Auto Kitsune Island", "AutoKitsune")
+addToggle(se, "Auto Mirage Island", "AutoMirage")
+addToggle(se, "Auto Prehistoric Island", "AutoPrehistoric")
+addToggle(se, "Auto Frozen Dimension", "AutoFrozen")
+local se2 = addSection(pEvents, "Boss Events")
+addToggle(se2, "Auto Farm Cake Prince", "AutoCakePrince")
+addToggle(se2, "Auto Summon Cake Prince", "AutoSummonCP")
+addToggle(se2, "Auto Farm Dough King", "AutoDoughKing")
 
--- RAIDS
-safe(function()
-    local g = Tabs.Raids:AddLeftGroupbox("Raids")
-    g:AddToggle("AutoFactoryRaid",{Title="Auto Factory Raid",Default=false,Callback=function(v) State.AutoFactoryRaid=v end})
-    g:AddToggle("AutoPirateRaid",{Title="Auto Pirate Raid",Default=false,Callback=function(v) State.AutoPirateRaid=v end})
-    g:AddButton({Title="Force Start Raid",Callback=function() pcall(function() CommF:InvokeServer("RaidsNpc","Start") end) end})
-end)
+local pSea = makePage("Sea Events")
+local ss = addSection(pSea, "Sea Events")
+addToggle(ss, "Auto Sea Beast + Terror Shark", "AutoSeaBeast")
+addToggle(ss, "Auto Terror Shark", "AutoTerrorShark")
+addToggle(ss, "Auto Leviathan", "AutoLeviathan")
 
--- RACE
-safe(function()
-    local g = Tabs.Race:AddLeftGroupbox("Race")
-    g:AddToggle("AutoRaceV3",{Title="Auto Race V3",Default=false,Callback=function(v) State.AutoRaceV3=v end})
-    g:AddToggle("AutoRaceV4",{Title="Auto Race V4",Default=false,Callback=function(v) State.AutoRaceV4=v end})
-    g:AddToggle("AutoRaceV4Hop",{Title="Auto Race V4 + Hop",Default=false,Callback=function(v) State.AutoRaceV4Hop=v end})
-    g:AddButton({Title="Force Race V4 Trial",Callback=function() pcall(function() CommF:InvokeServer("RaceV4Progress","StartTrial") end) end})
-end)
+local pRaids = makePage("Raids")
+local sr = addSection(pRaids, "Raids")
+addToggle(sr, "Auto Factory Raid", "AutoFactoryRaid")
+addToggle(sr, "Auto Pirate Raid", "AutoPirateRaid")
+addButton(sr, "Force Start Raid", function() CommF:InvokeServer("RaidsNpc","Start") end)
 
--- FRUIT
-local ALL_FRUITS = {"Rocket","Spin","Chop","Spring","Bomb","Smoke","Flame","Ice","Sand","Dark","Diamond","Light","Rubber","Barrier","Magma","Door","Quake","Buddha","Love","Spider","Sound","Phoenix","Portal","Rumble","Pain","Blizzard","Gravity","Mammoth","T-Rex","Kitsune","Leopard","Dragon","Venom","Control","Shadow","Dough"}
-safe(function()
-    local g = Tabs.Fruit:AddLeftGroupbox("Fruit Sniper")
-    g:AddToggle("AutoFruitSniper",{Title="Auto Fruit Sniper",Default=false,Callback=function(v) State.AutoFruitSniper=v end})
-    g:AddDropdown("FruitPick",{Title="Target Fruit",Values=ALL_FRUITS,Default=1,Multi=false,Callback=function(v) State.SelectedFruit=v end})
-end)
-safe(function()
-    local g = Tabs.Fruit:AddRightGroupbox("Inventory")
-    g:AddToggle("AutoStoreFruit",{Title="Auto Store Fruit",Default=false,Callback=function(v) State.AutoStoreFruit=v end})
-    g:AddDropdown("StorePick",{Title="Fruit to Store",Values=ALL_FRUITS,Default=1,Multi=false,Callback=function(v) State.SelectedStoreFruit=v end})
-end)
+local pRace = makePage("Race V4")
+local sra = addSection(pRace, "Race")
+addToggle(sra, "Auto Race V3 (Ability)", "AutoRaceV3")
+addToggle(sra, "Auto Race V4 (Trial)", "AutoRaceV4")
+addButton(sra, "Force Race V4 Trial", function() CommF:InvokeServer("RaceV4Progress","StartTrial") end)
 
--- FISHING
-safe(function()
-    local g = Tabs.Fish:AddLeftGroupbox("Fishing")
-    g:AddToggle("AutoFish",{Title="Auto Fish",Default=false,Callback=function(v) State.AutoFish=v end})
-    g:AddToggle("AutoSellFish",{Title="Auto Sell Fish",Default=false,Callback=function(v) State.AutoSellFish=v end})
-end)
+local pFruit = makePage("Fruit")
+local FRUITS = {"Rocket","Spin","Chop","Spring","Bomb","Smoke","Flame","Ice","Sand","Dark","Diamond","Light","Rubber","Barrier","Magma","Door","Quake","Buddha","Love","Spider","Sound","Phoenix","Portal","Rumble","Pain","Blizzard","Gravity","Mammoth","T-Rex","Kitsune","Leopard","Dragon","Venom","Control","Shadow","Dough"}
+local sf = addSection(pFruit, "Fruit Sniper")
+addToggle(sf, "Auto Fruit Sniper", "AutoFruitSniper")
+addCycle(sf, "Target Fruit", FRUITS, "SelectedFruit")
+local sf2 = addSection(pFruit, "Inventory")
+addToggle(sf2, "Auto Store Fruit", "AutoStoreFruit")
+addCycle(sf2, "Fruit to Store", FRUITS, "SelectedStoreFruit")
 
--- TELEPORT SEA 1/2/3
+local pFish = makePage("Fishing")
+local sfi = addSection(pFish, "Fishing")
+addToggle(sfi, "Auto Fish", "AutoFish")
+addToggle(sfi, "Auto Sell Fish", "AutoSellFish")
+
+local pTp = makePage("Teleport")
 local Sea1 = {
     ["Starter Island"]=CFrame.new(1059,19,-1421),["Marine Fortress"]=CFrame.new(-5039,21,-5156),
     ["Middle Town"]=CFrame.new(-648,140,-1670),["Jungle"]=CFrame.new(-1444,47,-2023),
@@ -504,82 +795,52 @@ local Sea3 = {
     ["Cake Land"]=CFrame.new(-19619,16,-4232),["Tiki Outpost"]=CFrame.new(-16323,10,-97),
     ["Castle on the Sea"]=CFrame.new(-5069,315,-3325),["Haunted Castle"]=CFrame.new(-9464,567,5976),
 }
-local function makeSeaBox(title, seaTable, pickKey)
-    local names = {}
-    for n in pairs(seaTable) do table.insert(names, n) end
-    table.sort(names)
-    local gb = Tabs.Teleport:AddLeftGroupbox(title)
-    gb:AddDropdown(pickKey, {Title="Island",Values=names,Default=1,Multi=false,Callback=function(v) State[pickKey]=v end})
-    gb:AddButton({Title="Teleport",Callback=function()
-        local cf = seaTable[State[pickKey]]
-        if cf then tp(cf) end
-    end})
+local function getKeys(t)
+    local k = {}; for n in pairs(t) do table.insert(k, n) end; table.sort(k); return k
 end
-safe(function() makeSeaBox("Sea 1", Sea1, "Sea1Pick") end)
-safe(function() makeSeaBox("Sea 2", Sea2, "Sea2Pick") end)
-safe(function() makeSeaBox("Sea 3", Sea3, "Sea3Pick") end)
+local st1 = addSection(pTp, "Sea 1")
+addCycle(st1, "Island", getKeys(Sea1), "Sea1Pick")
+addButton(st1, "Teleport Sea 1", function() tp(Sea1[State.Sea1Pick]) end)
+local st2 = addSection(pTp, "Sea 2")
+addCycle(st2, "Island", getKeys(Sea2), "Sea2Pick")
+addButton(st2, "Teleport Sea 2", function() tp(Sea2[State.Sea2Pick]) end)
+local st3 = addSection(pTp, "Sea 3")
+addCycle(st3, "Island", getKeys(Sea3), "Sea3Pick")
+addButton(st3, "Teleport Sea 3", function() tp(Sea3[State.Sea3Pick]) end)
 
--- STATS
-safe(function()
-    local g = Tabs.Stats:AddLeftGroupbox("Stats")
-    g:AddDropdown("StatPick",{Title="Stat",Values={"Melee","Defense","Sword","Gun","Demon Fruit"},Default=1,Multi=false,Callback=function(v) State.SelectedStat=v end})
-    g:AddSlider("StatAmount",{Title="Points per call",Min=1,Max=20,Default=1,Rounding=0,Callback=function(v) State.StatAmount=v end})
-    g:AddButton({Title="Allocate Now",Callback=function() pcall(function() CommF:InvokeServer("AddPoint",State.SelectedStat,State.StatAmount) end) end})
-end)
+local pStats = makePage("Stats")
+local sst = addSection(pStats, "Stat Allocation")
+addCycle(sst, "Stat", {"Melee","Defense","Sword","Gun","Demon Fruit"}, "SelectedStat")
+addCycle(sst, "Points per call", {1,2,5,10,20}, "StatAmount")
+addButton(sst, "Allocate Now", function() CommF:InvokeServer("AddPoint", State.SelectedStat, State.StatAmount) end)
 
--- MISC
-safe(function()
-    local g = Tabs.Misc:AddLeftGroupbox("Server Hop")
-    g:AddToggle("AutoHop",{Title="Auto Server Hop",Default=false,Callback=function(v) State.AutoHop=v end})
-    g:AddSlider("HopDelay",{Title="Hop Delay (min)",Min=5,Max=120,Default=30,Rounding=0,Callback=function(v) State.HopDelay=v end})
-    g:AddToggle("AntiAdminHop",{Title="Anti-Admin Hop",Default=false,Callback=function(v) State.AntiAdminHop=v end})
-end)
-safe(function()
-    local g = Tabs.Misc:AddRightGroupbox("Visual")
-    g:AddToggle("ESP",{Title="Enemy ESP",Default=false,Callback=function(v) State.ESP=v end})
-end)
-safe(function()
-    local g = Tabs.Misc:AddRightGroupbox("Buy")
-    g:AddToggle("AutoBuyHaki",{Title="Auto Buy Geppo",Default=false,Callback=function(v) State.AutoBuyHaki=v end})
-    g:AddToggle("AutoBuyEnergy",{Title="Auto Buy Buso",Default=false,Callback=function(v) State.AutoBuyEnergy=v end})
-    g:AddToggle("AutoBuyFragments",{Title="Auto Buy Fragments",Default=false,Callback=function(v) State.AutoBuyFragments=v end})
-    g:AddToggle("AutoSwordBuy",{Title="Auto Buy Legendary Swords",Default=false,Callback=function(v) State.AutoSwordBuy=v end})
-    g:AddToggle("AutoBoat",{Title="Auto Spawn Boat",Default=false,Callback=function(v) State.AutoBoat=v end})
-end)
+local pMisc = makePage("Misc")
+local sm1 = addSection(pMisc, "Server Hop")
+addToggle(sm1, "Auto Server Hop", "AutoHop")
+addCycle(sm1, "Hop Delay (min)", {5,10,15,30,45,60,90,120}, "HopDelay")
+addToggle(sm1, "Anti-Admin Hop", "AntiAdminHop")
+local sm2 = addSection(pMisc, "Visual & Buy")
+addToggle(sm2, "Enemy ESP", "ESP")
+addToggle(sm2, "Auto Buy Geppo", "AutoBuyHaki")
+addToggle(sm2, "Auto Buy Buso", "AutoBuyEnergy")
+addToggle(sm2, "Auto Buy Fragments", "AutoBuyFragments")
+addToggle(sm2, "Auto Buy Legendary Swords", "AutoSwordBuy")
+addToggle(sm2, "Auto Spawn Boat", "AutoBoat")
 
--- SETTINGS
-safe(function()
-    local g = Tabs.Settings:AddLeftGroupbox("Gameplay")
-    g:AddToggle("AutoSpawn",{Title="Auto Set Spawn",Default=false,Callback=function(v) State.AutoSpawn=v end})
-    g:AddToggle("AutoAFK",{Title="Anti AFK",Default=true,Callback=function(v)
-        State.AutoAFK=v
-        if v then
-            LP.Idled:Connect(function()
-                VirtualUser:Button2Down(Vector2.new()); task.wait(1); VirtualUser:Button2Up(Vector2.new())
-            end)
-        end
-    end})
-end)
-safe(function()
-    local g = Tabs.Settings:AddRightGroupbox("Background")
-    g:AddToggle("BackgroundOn",{Title="Background Image",Default=false,Callback=function(v)
-        State.BackgroundOn=v
-        applyBackground()
-    end})
-    g:AddLabel("Asset ID: "..BG_ASSET_ID)
-end)
-safe(function()
-    Tabs.Settings:AddLeftGroupbox("About"):AddLabel("Bonk Hub v5  |  Owner: m53_")
-end)
+local pSet = makePage("Settings")
+local sset = addSection(pSet, "Gameplay")
+addToggle(sset, "Auto Set Spawn", "AutoSpawn")
+addToggle(sset, "Anti AFK", "AutoAFK")
 
-pcall(function()
-    SaveManager:SetLibrary(Fluent); InterfaceManager:SetLibrary(Fluent)
-    SaveManager:IgnoreThemeSettings()
-    SaveManager:SetFolder("BonkHub"); InterfaceManager:SetFolder("BonkHub")
-    SaveManager:BuildConfigSection(Tabs.Settings); InterfaceManager:ApplyToTab(Tabs.Settings)
-end)
+local info = addSection(pSet, "Info")
+local lblInfo = Instance.new("TextLabel")
+lblInfo.Size = UDim2.new(1, 0, 0, 44)
+lblInfo.BackgroundTransparency = 1
+lblInfo.Text = "Bonk Hub v6 | Owner: m53_\nẢnh nền: dán ID decal mèo vào BG_ASSET_ID ở đầu script."
+lblInfo.TextColor3 = Color3.fromRGB(210, 225, 255)
+lblInfo.Font = Enum.Font.Gotham
+lblInfo.TextSize = 12
+lblInfo.TextWrapped = true
+lblInfo.Parent = info
 
-pcall(function()
-    Fluent:Notify({Title="Bonk Hub v5", Content="Loaded. Owner: m53_", Duration=5})
-    Window:SelectTab(1)
-end)
+openTab("Farming")
